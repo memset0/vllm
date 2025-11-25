@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 
+import logging
 import time
 from collections.abc import Mapping
 from copy import copy
@@ -140,6 +141,11 @@ class LLMEngine:
         # Don't keep the dummy data in memory
         self.reset_mm_cache()
 
+        # 任务：初始化自定义 logger，用于在 step 函数中记录日志
+        # 实现方案：延迟初始化，在第一次 step 调用时从环境变量读取 endpoint 并初始化 logger
+        # 使用实例变量缓存 logger，避免重复获取
+        self._my_logger: logging.Logger | None = None
+
     @classmethod
     def from_vllm_config(
         cls,
@@ -254,7 +260,23 @@ class LLMEngine:
             # Add the request to EngineCore.
             self.engine_core.add_request(child_request)
 
-    def step(self) -> Union[list[RequestOutput], list[PoolingRequestOutput]]:
+    def step(self) -> list[RequestOutput | PoolingRequestOutput]:
+        # 任务：在 step 函数中获取 OpenAI server 的端口信息，初始化 logger 并打印日志
+        # 实现方案：
+        # 1. 从环境变量 VLLM_OPENAI_SERVER_ENDPOINT 读取 endpoint（格式：host:port）
+        # 2. 如果环境变量存在且 logger 未初始化，使用该 endpoint 初始化 my_logger 并缓存
+        # 3. 如果 logger 已初始化，直接使用缓存的 logger
+        # 4. 打印 logger.info("step!")
+        import os
+        if self._my_logger is None:
+            endpoint = os.environ.get("VLLM_OPENAI_SERVER_ENDPOINT")
+            if endpoint:
+                from vllm.my_logger import get_logger
+                self._my_logger = get_logger(endpoint)
+            else:
+                raise ValueError("VLLM_OPENAI_SERVER_ENDPOINT is not set")
+        if self._my_logger is not None:
+            self._my_logger.info("step!")
 
         if self.should_execute_dummy_batch:
             self.should_execute_dummy_batch = False

@@ -6,7 +6,10 @@ requires = [
     "packaging>=24.2",
     "setuptools>=77.0.3,<80.0.0",
     "setuptools-scm>=8.0",
+<<<<<<< Updated upstream
     "torch == 2.8.0",
+=======
+>>>>>>> Stashed changes
     "wheel",
     "jinja2",
 ]
@@ -320,8 +323,3 @@ extend-ignore-re = []
 
 [tool.typos.type.vimscript.extend-identifiers]
 windo = "windo"
-
-[tool.typos.type.vimscript.extend-words]
-
-[tool.uv]
-no-build-isolation-package = ["torch"]

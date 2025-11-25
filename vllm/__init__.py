@@ -1,3 +1,5 @@
+print("恭喜！你正在运行魔改后的 vLLM！")
+
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 """vLLM: a high-throughput and memory-efficient inference engine for LLMs"""
