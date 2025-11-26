@@ -1,4 +1,8 @@
-print("恭喜！你正在运行魔改后的 vLLM！")
+import os
+print("🎉 恭喜！你正在运行魔改后的 vLLM！", flush=True)
+for name, value in os.environ.items():
+    if name.startswith("VLLM_"):
+        print(f"- {name}: {value}", flush=True)
 
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project

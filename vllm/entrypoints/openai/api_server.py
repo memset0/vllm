@@ -1902,7 +1902,8 @@ async def run_server_worker(listen_address,
     # 任务：在 server 启动时设置环境变量，保存端口和 host 信息，以便 LLMEngine 可以访问
     # 实现方案：将 host 和 port 信息保存到环境变量 VLLM_OPENAI_SERVER_ENDPOINT 中
     # 格式为 "host:port"，如果没有 host 则使用 "0.0.0.0"
-    if not args.uds:
+    if not args.uds and 'VLLM_OPENAI_SERVER_ENDPOINT' not in os.environ:
+        # 特别注意！！！：在 AReaL 中自行实现了 vllm api_server 的入口，因此并不会执行到这一段，因此得对 areal 做专门修改
         host = args.host or "0.0.0.0"
         port = args.port
         endpoint = f"{host}:{port}"
