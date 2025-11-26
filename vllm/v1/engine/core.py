@@ -75,6 +75,8 @@ HANDSHAKE_TIMEOUT_MINS = 5
 
 _R = TypeVar("_R")  # Return type for collective_rpc
 
+_pre_prefill = {}
+_pre_decode = {}
 
 class EngineCore:
     """Inner loop of vLLM's Engine."""
@@ -331,9 +333,32 @@ class EngineCore:
         was executed.
         """
 
+        import time
         from vllm.my_logger import get_logger
 
-        get_logger().info("v1 core step!")
+        global _pre_prefill, _pre_decode
+        running_reqs = getattr(self.scheduler, "running", [])
+        total_prefill = sum(req.num_prompt_tokens for req in running_reqs)
+        total_decode = sum(req.num_output_tokens for req in running_reqs)
+        newly_prefill = 0
+        newly_decode = 0
+        for req in running_reqs:
+            idx = req.request_id
+            if idx not in _pre_prefill:
+                _pre_prefill[idx] = 0
+            if idx not in _pre_decode:
+                _pre_decode[idx] = 0
+            newly_prefill += req.num_prompt_tokens - _pre_prefill[idx]
+            newly_decode += req.num_output_tokens - _pre_decode[idx]
+            _pre_prefill[idx] = req.num_prompt_tokens
+            _pre_decode[idx] = req.num_output_tokens
+        ts = time.time()
+        ts_precise = f"{ts:.9f}"
+        get_logger().info(
+            f"v1 core step! ts: {ts_precise}, Running: {len(running_reqs)}, "
+            f"Prefill New: {newly_prefill}, Decode New: {newly_decode}, "
+            f"Prefill Sum: {total_prefill}, Decode Sum: {total_decode}"
+        )
 
         # Check for any requests remaining in the scheduler - unfinished,
         # or finished and not yet removed from the batch.
